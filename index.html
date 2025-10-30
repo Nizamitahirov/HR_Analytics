@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Təqdimat | Rəqəmlərin Pıçıltısı</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f4f7f9; --text-color: #212529; --primary-color: #0d6efd; --secondary-color: #6c757d;
+            --card-bg: #ffffff; --border-color: #e9ecef; --shadow: 0 4px 12px rgba(0,0,0,0.08);
+            --gradient-start: #0d6efd; --gradient-end: #6f42c1; --nav-link-color: #6c757d; --nav-link-active-color: #0d6efd;
+            --card-bg-rgb: 255, 255, 255; --text-color-rgb: 33, 37, 41;
+        }
+        body.dark-mode {
+            --bg-color: #0a0a0a; --text-color: #f8f9fa; --primary-color: #4dabf7; --secondary-color: #adb5bd;
+            --card-bg: #1a1a1a; --border-color: #343a40; --shadow: 0 4px 15px rgba(0,0,0,0.2);
+            --gradient-start: #4dabf7; --gradient-end: #a78bfa; --nav-link-color: #adb5bd; --nav-link-active-color: #4dabf7;
+            --card-bg-rgb: 26, 26, 26; --text-color-rgb: 248, 249, 250;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg-color); color: var(--text-color); transition: background-color 0.4s ease, color 0.4s ease; overflow: hidden; height: 100vh; width: 100vw; }
+        #matrix-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; opacity: 0.05; }
+        .presentation-container { display: flex; flex-direction: column; height: 100%; width: 100%; }
+        header { display: flex; justify-content: space-between; align-items: center; padding: 0.8rem 3%; position: fixed; width: 100%; top: 0; z-index: 100; background-color: rgba(var(--card-bg-rgb), 0.7); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid rgba(var(--text-color-rgb), 0.1); }
+        .logo { font-weight: 700; font-size: 1.1rem; color: var(--primary-color); }
+        nav { display: flex; gap: 0.8rem; }
+        .nav-link { text-decoration: none; color: var(--nav-link-color); font-weight: 500; font-size: 0.9rem; padding: 0.5rem; border-bottom: 2px solid transparent; transition: all 0.3s ease; }
+        .nav-link:hover { color: var(--nav-link-active-color); }
+        .nav-link.active { color: var(--nav-link-active-color); border-bottom-color: var(--nav-link-active-color); }
+        .controls { display: flex; align-items: center; gap: 1.2rem; }
+        .lang-switcher, .theme-switcher { display: flex; align-items: center; gap: 0.4rem; }
+        .lang-switcher span { font-weight: 600; font-size: 0.9rem; color: var(--secondary-color); cursor: pointer; }
+        .lang-switcher span.active { color: var(--primary-color); }
+        .switch { position: relative; display: inline-block; width: 40px; height: 22px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; }
+        .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px; background-color: white; transition: .4s; }
+        input:checked + .slider { background-color: var(--primary-color); }
+        input:checked + .slider:before { transform: translateX(18px); }
+        .slider.round { border-radius: 22px; }
+        .slider.round:before { border-radius: 50%; }
+        .theme-switcher .icon { width: 18px; height: 18px; stroke: var(--secondary-color); fill: none; stroke-width: 2; }
+        main { flex-grow: 1; position: relative; perspective: 1000px; }
+        .slide { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; padding: 80px 5% 80px; opacity: 0; transform: translateY(20px) scale(0.98); transition: opacity 0.6s ease-in-out, transform 0.6s ease-in-out; pointer-events: none; overflow-y: auto; }
+        .slide.active { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+        .slide-content { width: 100%; max-width: 1200px; text-align: center; }
+        .slide.active > .slide-content > * { animation: fadeInUp 0.7s 0.4s ease-out backwards; }
+        .slide.active > .slide-content > *:nth-child(2) { animation-delay: 0.6s; }
+        .slide.active > .slide-content > *:nth-child(3) { animation-delay: 0.8s; }
+        #hero .slide-content { max-width: 800px; }
+        #hero h1 { font-size: clamp(2.5rem, 6vw, 4.2rem); font-weight: 700; line-height: 1.2; background: linear-gradient(90deg, var(--gradient-start), var(--gradient-end)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 1.5rem; }
+        #hero .purpose-statement { font-size: clamp(1rem, 2.5vw, 1.2rem); line-height: 1.7; color: var(--secondary-color); }
+        .content-grid { display: grid; gap: 2rem; align-items: stretch; grid-template-columns: repeat(2, 1fr); }
+        .three-col-grid { grid-template-columns: repeat(3, 1fr); }
+        .card { background-color: var(--card-bg); padding: 2.5rem; border-radius: 16px; border: 1px solid var(--border-color); box-shadow: var(--shadow); text-align: left; display: flex; flex-direction: column; transition: transform 0.3s ease; }
+        .card:hover { transform: translateY(-5px); }
+        .card-icon { margin-bottom: 1.5rem; background: linear-gradient(45deg, var(--gradient-start), var(--gradient-end)); color: white; width: 50px; height: 50px; border-radius: 12px; display: flex; justify-content: center; align-items: center; }
+        .card-icon .icon { width: 28px; height: 28px; stroke: currentColor; fill: none; stroke-width: 1.5; }
+        .card h3 { font-size: 1.5rem; margin-bottom: 1rem; color: var(--text-color);}
+        .card p, .card ul { font-size: 1rem; line-height: 1.8; color: var(--secondary-color); }
+        .card ul { list-style: none; padding-left: 0; }
+        .card ul li { margin-bottom: 1rem; padding-left: 1.5rem; position: relative; }
+        .card ul li::before { content: '✓'; position: absolute; left: 0; color: var(--primary-color); font-weight: bold; }
+        .card .formula { background-color: rgba(var(--text-color-rgb), 0.05); padding: 1rem; border-radius: 8px; font-family: monospace; font-size: 0.9rem; margin-top: 1rem; border-left: 3px solid var(--primary-color); }
+        h2 { font-size: 2.5rem; margin-bottom: 3rem; }
+        .value-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; }
+        .value-item { background-color: var(--card-bg); padding: 1.5rem; border-radius: 16px; border: 1px solid var(--border-color); text-align: left; transition: transform 0.3s ease; }
+        .value-item:hover { transform: translateY(-5px); }
+        .value-item h4 { font-size: 1.1rem; margin-bottom: 0.5rem; }
+        .value-item p { color: var(--secondary-color); font-size: 0.95rem; line-height: 1.6; }
+        .value-item .card-icon { margin-bottom: 1rem; width: 40px; height: 40px; }
+        .value-item .card-icon .icon { width: 22px; height: 22px; }
+        .table-container { width: 100%; max-width: 1100px; overflow-x: auto; border-radius: 8px; margin-top: 1rem; border: 1px solid var(--border-color); }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 10px 12px; text-align: left; font-size: 0.9rem; }
+        th { font-weight: 600; background-color: rgba(var(--text-color-rgb), 0.03); }
+        tr:nth-child(even) { background-color: rgba(var(--text-color-rgb), 0.02); }
+        
+        .myth-buster-card { background-color: var(--card-bg); border-radius: 16px; border: 1px solid var(--border-color); box-shadow: var(--shadow); padding: 2rem; text-align: left; transition: transform 0.3s ease; }
+        .myth-buster-card:hover { transform: translateY(-5px); }
+        .myth-content, .reality-content { padding-left: 1rem; }
+        .myth-content { border-left: 3px solid #dc3545; }
+        .reality-content { border-left: 3px solid #198754; margin-top: 1.5rem; }
+        .myth-content h3, .reality-content h3 { font-size: 1.3rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.75rem;}
+        .myth-content h3 { color: #dc3545; }
+        .reality-content h3 { color: #198754; }
+        .myth-content h3 .icon, .reality-content h3 .icon { width: 24px; height: 24px; }
+
+        .metrics-list { text-align: left; padding: 2rem; }
+        .metrics-list h4 { color: var(--primary-color); margin-bottom: 1rem; border-bottom: 2px solid var(--border-color); padding-bottom: 0.5rem;}
+        .metrics-list ul { list-style: none; padding-left: 0; }
+        .metrics-list ul li { color: var(--secondary-color); margin-bottom: 0.5rem; font-size: 0.9rem; }
+        .qr-code-container { margin-top: 2rem; padding: 1rem; background-color: white; border-radius: 16px; display: inline-block; box-shadow: var(--shadow);}
+        .qr-code-container img { display: block; }
+        .action-btn { display: inline-block; margin-top: 2rem; padding: 0.8rem 1.5rem; background-color: var(--primary-color); color: white; text-decoration: none; border-radius: 8px; font-weight: 600; transition: transform 0.3s ease; cursor: pointer; border: none; }
+        .action-btn:hover { transform: translateY(-3px); background-color: var(--gradient-end); }
+        .p-value-ok { color: #198754; font-weight: bold; }
+        .p-value-bad { color: #dc3545; font-weight: bold; }
+        footer { padding: 1rem 3%; text-align: center; position: fixed; bottom: 0; width: 100%; z-index: 50; }
+        #next-btn { padding: 0.8rem 2.5rem; font-size: 1rem; font-weight: 600; background-color: var(--primary-color); color: white; border: none; border-radius: 50px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(0, 123, 255, 0.4); }
+        #next-btn:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(0, 123, 255, 0.5); }
+        body.dark-mode #next-btn { box-shadow: 0 4px 15px rgba(77, 171, 247, 0.4); }
+        body.dark-mode #next-btn:hover { box-shadow: 0 6px 20px rgba(77, 171, 247, 0.5); }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @media (max-width: 992px) { .content-grid, .three-col-grid { grid-template-columns: 1fr; } .value-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 768px) { nav { display: none; } .value-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body class="dark-mode">
+
+    <canvas id="matrix-canvas"></canvas>
+
+    <div class="presentation-container">
+        <header>
+            <div class="logo" data-key="dept_name">HR Analitika</div>
+            <nav>
+                <a href="#hero" class="nav-link active" data-key="nav_hero">Giriş</a>
+                <a href="#agenda" class="nav-link" data-key="nav_agenda">Gündəlik</a>
+                <a href="#me" class="nav-link" data-key="nav_me">Spiker</a>
+                <a href="#analytics" class="nav-link" data-key="nav_analytics">Analitika</a>
+                <a href="#metrics" class="nav-link" data-key="nav_metrics">Metriklər</a>
+                <a href="#regression" class="nav-link" data-key="nav_regression">Metod</a>
+                <a href="#analysis" class="nav-link" data-key="nav_analysis">Təhlil</a>
+                <a href="#results" class="nav-link" data-key="nav_results">Nəticələr</a>
+                <a href="#limits" class="nav-link" data-key="nav_limits">Limitlər</a>
+                <a href="#recs" class="nav-link" data-key="nav_recs">Tövsiyələr</a>
+                <a href="#contact" class="nav-link" data-key="nav_contact">Əlaqə</a>
+            </nav>
+            <div class="controls">
+                <div class="lang-switcher"><span class="lang-az active">AZ</span><label class="switch"><input type="checkbox" id="lang-toggle"><span class="slider round"></span></label><span class="lang-en">EN</span></div>
+                <div class="theme-switcher"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg><label class="switch"><input type="checkbox" id="theme-toggle" checked><span class="slider round"></span></label><svg class="icon" viewBox="0 0 24 24"><path d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg></div>
+            </div>
+        </header>
+
+        <main>
+            <!-- SLIDE 1: HERO -->
+            <section id="hero" class="slide active"><div class="slide-content"><h1 data-key="hero_title">Rəqəmlərin Pıçıltısı</h1><p class="purpose-statement" data-key="hero_subtitle">HR Analitika ilə Yüksək Performansın DNT-sini Kəşf Etmək: İntuisiyadan Strateji Anlayışa Keçid.</p></div></section>
+            
+            <!-- SLIDE 2: AGENDA -->
+            <section id="agenda" class="slide"><div class="slide-content"><h2 data-key="agenda_title">Bugün Nələri Müzakirə Edəcəyik?</h2><div class="value-grid"><div class="value-item"><h4 data-key="agenda_item1_title">1. Analitikanın Gücü</h4><p data-key="agenda_item1_desc">HR Analitikanın nə olduğunu və biznes qərarlarını necə dəyişdirdiyini anlayacağıq.</p></div><div class="value-item"><h4 data-key="agenda_item2_title">2. Strateji Metriklər</h4><p data-key="agenda_item2_desc">İşçi təcrübəsinin nəbzini tutan eNPS və ESI kimi müasir indeksləri öyrənəcəyik.</p></div><div class="value-item"><h4 data-key="agenda_item3_title">3. Canlı Təhlil</h4><p data-key="agenda_item3_desc">Real data üzərində Reqressiya Analizi ilə yüksək performansı yaradan əsl səbəbləri axtaracağıq.</p></div><div class="value-item"><h4 data-key="agenda_item4_title">4. Data Hekayələri</h4><p data-key="agenda_item4_desc">Analizin nəticələrini "danışdıraraq" biznes üçün strateji, data-əsaslı tövsiyələr çıxaracağıq.</p></div></div><button id="explore-btn" class="action-btn" data-key="explore_btn">Səyahətə Başla</button></div></section>
+
+            <!-- SLIDE 3: ABOUT ME -->
+            <section id="me" class="slide"><div class="slide-content"><h2 data-key="me_title">Spiker Haqqında</h2><h3 data-key="me_name" style="margin-bottom: 0.5rem; color: var(--primary-color);">Nizami Tahirov</h3><p data-key="me_job_title" style="margin-bottom: 2rem; color: var(--secondary-color);">HRIS & Rəqəmsallaşdırma Meneceri</p><div class="value-grid"><div class="value-item"><div class="card-icon"><svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" /></svg></div><h4 data-key="me_card1_title">Peşəkar İcmal</h4><p data-key="me_card1_text">8+ illik təcrübə ilə HR və data analitikası sahəsində fəaliyyət göstərirəm. Əsas hədəfim Microsoft Power Platform kimi alətlərlə prosesləri avtomatlaşdırmaq və data əsaslı strateji qərarları dəstəkləməkdir.</p></div><div class="value-item"><div class="card-icon"><svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 14.15v4.07a2.25 2.25 0 01-2.25 2.25H5.25a2.25 2.25 0 01-2.25-2.25v-4.07a2.25 2.25 0 01.95-1.78L12 3.84l7.05 5.53a2.25 2.25 0 01.95 1.78z" /></svg></div><h4 data-key="me_card2_title">Təhsil və Sertifikatlar</h4><p data-key="me_card2_text"><strong>Təhsil:</strong> ADA Universiteti (HRM üzrə Magistr), BDU (Bakalavr). <br><strong>Sertifikatlar:</strong> 3x Microsoft Certified Trainer, Microsoft Excel Expert, Data Analytics with SQL & Power BI.</p></div><div class="value-item"><div class="card-icon"><svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0115 18.257V17.25m-6 0h6" /></svg></div><h4 data-key="me_card3_title">Təcrübə</h4><p data-key="me_card3_text">Data-əsaslı Performans İdarəetmə sistemlərinin qurulması, KPI-əsaslı Power BI dashboard-larının hazırlanması və HR proseslərinin 90%-nin avtomatlaşdırılması kimi layihələrə rəhbərlik etmişəm.</p></div><div class="value-item"><div class="card-icon"><svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.98-6.96l.532-1.65a.75.75 0 011.455.467l-.532 1.65m-4.502 0l.532-1.65a.75.75 0 011.455.467l-.532 1.65" /></svg></div><h4 data-key="me_card4_title">Portfel və Layihələr</h4><p data-key="me_card4_text">McKinsey, AmCham, Willis Towers Watson kimi şirkətlərlə əməkdaşlıq; İşçi dövriyyəsi, məhsuldarlıq və kompensasiya üzrə analitik hesabatların və tətbiqlərin hazırlanması.</p></div></div></div></section>
+            
+            <!-- SLIDE 4: WHAT IS ANALYTICS -->
+            <section id="analytics" class="slide"><div class="slide-content"><h2 data-key="about_title">HR Analitika: Kompasımız Nədir?</h2><div class="value-grid"><div class="value-item"><div class="card-icon"><svg class="icon" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0115 18.257V17.25m6-12V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V5.25m18 0A2.25 2.25 0 0018.75 3H5.25A2.25 2.25 0 003 5.25m18 0V12a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 12V5.25" /></svg></div><h4 data-key="about_item1_title">Təsviri</h4><p data-key="about_item1_text"><strong>"Nə baş verdi?"</strong> Keçən rüb işdən ayrılma faizi nə qədər oldu?</p></div><div class="value-item"><div class="card-icon"><svg class="icon" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" /></svg></div><h4 data-key="about_item2_title">Diaqnostik</h4><p data-key="about_item2_text"><strong>"Niyə baş verdi?"</strong> Satış şöbəsində dövriyyə niyə digərlərindən yüksəkdir?</p></div><div class="value-item"><div class="card-icon"><svg class="icon" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6a7.5 7.5 0 100 15 7.5 7.5 0 000-15zM21 21l-5.197-5.197" /></svg></div><h4 data-key="about_item3_title">Proqnozlaşdırıcı</h4><p data-key="about_item3_text"><strong>"Nə baş verəcək?"</strong> Hansı yüksək potensiallı işçilərin getmə riski var?</p></div><div class="value-item"><div class="card-icon"><svg class="icon" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 6.75V15m6-6v8.25m.5-12.75a.75.75 0 00-1.5 0v12.75a.75.75 0 001.5 0V3.75z" /></svg></div><h4 data-key="about_item4_title">Tövsiyəedici</h4><p data-key="about_item4_text"><strong>"Nə etməliyik?"</strong> Döriyyəni azaltmaq üçün ən effektiv addım hansıdır?</p></div></div></div></section>
+            
+            <!-- SLIDE 5: METRICS -->
+            <section id="metrics" class="slide"><div class="slide-content"><h2 data-key="value_title">Strateji Metriklər: Nəbzı Necə Tutmalı?</h2><div class="content-grid three-col-grid"><div class="card"><div class="card-icon"><svg class="icon" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.182 15.182a4.5 4.5 0 01-6.364 0 4.5 4.5 0 010-6.364l6.364-6.364a4.5 4.5 0 016.364 6.364l-6.364 6.364a4.5 4.5 0 01-6.364 0z" /></svg></div><h3 data-key="value_item1_title">eNPS (İşçi Loyallıq İndeksi)</h3><p data-key="value_item1_text"><strong>Məqsəd:</strong> İşçi loyallığını və şirkəti başqalarına tövsiyə etmə ehtimalını ölçür.</p><ul><li data-key="enps_how"><strong>Necə tətbiq edilir?</strong> İşçilərə sadə bir sual verilir: "0-10 şkalası ilə, şirkətimizi dostunuza iş yeri kimi tövsiyə etmə ehtimalınız nə qədərdir?"</li></ul><div class="formula" data-key="enps_calc"><strong>Hesablama:</strong><br>1. Cavabları qruplaşdırın: Təbliğatçılar (9-10), Neytrallar (7-8), Tənqidçilər (0-6).<br>2. Düsturu tətbiq edin: <strong>% Təbliğatçılar - % Tənqidçilər</strong></div></div><div class="card"><div class="card-icon"><svg class="icon" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0l-5.702 1.711A2.25 2.25 0 003.75 12h16.5a2.25 2.25 0 002.25-2.25l-5.702-1.711" /></svg></div><h3 data-key="value_item2_title">ESI (İşçi Məmnuniyyət İndeksi)</h3><p data-key="value_item2_text"><strong>Məqsəd:</strong> İşçinin hazırkı işindən ümumi məmnuniyyətini daha dərin ölçür.</p><ul><li data-key="esi_how"><strong>Necə tətbiq edilir?</strong> İşçilərə 3 əsas sual verilir (1-10 şkalası ilə):<br>1. İşinizdən nə dərəcədə məmnunsunuz?<br>2. İşiniz gözləntilərinizi nə dərəcədə qarşılayır?<br>3. İşiniz "ideal" işinizə nə qədər yaxındır?</li></ul><div class="formula" data-key="esi_calc"><strong>Hesablama:</strong><br>1. Hər işçinin 3 sual üzrə orta balını tapın. <br>2. Düsturu tətbiq edin: <strong>[ (Orta Bal / 3) - 1 ] / 9 * 100</strong></div></div><div class="card metrics-list"><h4 data-key="metrics_group_all">Digər Məşhur Metriklər</h4><h4 data-key="metrics_group1">İşə Qəbul</h4><ul data-key="metrics_list1"><li>Time to Fill</li><li>Cost per Hire</li><li>Quality of Hire</li></ul><h4 data-key="metrics_group2">Saxlama və Məşğulluq</h4><ul data-key="metrics_list2"><li>Employee Turnover Rate</li><li>Retention Rate</li><li>Engagement Score</li></ul><h4 data-key="metrics_group3">Performans və İnkişaf</h4><ul data-key="metrics_list3"><li>Training Effectiveness</li><li>Performance vs Potential</li><li>Compa-Ratio</li></ul></div></div></div></section>
+            
+            <!-- SLIDE 6: REGRESSION ANALYSIS EXPLAINED -->
+            <section id="regression" class="slide"><div class="slide-content"><h2 data-key="regression_title">Analitik Metod: Çoxdəyişənli Reqressiya</h2><p data-key="regression_desc">Bu, bir nəticəyə (məsələn, Performans) hansı amillərin və nə qədər güclə təsir etdiyini anlamaq üçün istifadə edilən statistik bir metoddur. O, bizə amillər arasındakı gizli əlaqələri riyazi olaraq göstərir.</p><div class="content-grid" style="text-align: left; margin-top: 2rem;"><div class="card"><h3 data-key="rsquare_title">R-Square (R-Kvadrat) Nədir?</h3><p data-key="rsquare_desc">Modelimizin izah gücüdür. Bizim analizimizdə R² <strong>19%</strong>-dir. Bu o deməkdir ki, seçdiyimiz amillər (məmnuniyyət, maaş və s.) performansdakı fərqliliyin 19%-ni izah edir. Qalan 81% isə ölçə bilmədiyimiz digər amillərdən asılıdır.</p></div><div class="card"><h3 data-key="pvalue_title">P-value (P-Dəyəri) Nədir?</h3><p data-key="pvalue_desc">Bir amilin təsirinin təsadüfi olub-olmadığını göstərir. Qızıl qayda: Əgər P-dəyəri <strong>0.05-dən kiçikdirsə</strong>, deməli o amilin təsiri real və statistik olaraq əhəmiyyətlidir.</p></div></div></div></section>
+
+            <!-- SLIDE 7: DETAILED ANALYSIS -->
+            <section id="analysis" class="slide"><div class="slide-content"><h2 data-key="analysis_title">Canlı Təhlil: Nəticələr</h2><p data-key="analysis_subtitle">Gəlin hər bir amilin performansımıza təsirinə ayrı-ayrılıqda baxaq.</p><div class="table-container"><table><thead><tr><th>Amil</th><th>Təsir Gücü (Əmsal)</th><th>P-Dəyəri</th><th data-key="table_interpretation">Yozum</th></tr></thead><tbody><tr><td><strong>Satisfaction_Level</strong></td><td>+0.107</td><td class="p-value-ok">0.000</td><td data-key="interp_satisfaction">Çox əhəmiyyətli. Məmnuniyyətin hər 10% artımı performansı təxminən 1.1% artırır. Performansa ən güclü müsbət təsir edən amildir.</td></tr><tr><td><strong>Number_Project</strong></td><td>+0.036</td><td class="p-value-ok">0.000</td><td data-key="interp_project">Çox əhəmiyyətli. Hər əlavə layihə performansı 3.6% artırır. Bu, optimal yüklənmənin vacibliyini göstərir.</td></tr><tr><td><strong>Time_Spend_Company</strong></td><td>+0.008</td><td class="p-value-ok">0.000</td><td data-key="interp_time">Çox əhəmiyyətli. Şirkətdəki hər əlavə il performansı 0.8% artırır. Təcrübə dəyərdir.</td></tr><tr><td><strong>Is_Salary_High</strong></td><td>-0.015</td><td class="p-value-ok">0.0008</td><td data-key="interp_salary">Çox əhəmiyyətli. Yüksək maaş almaq, aşağı maaşa nəzərən performansı 1.6% azaldır! Bu, ən təəccüblü nəticədir.</td></tr><tr><td><strong>Promotion_Last_5Years</strong></td><td>-0.014</td><td class="p-value-bad">0.101</td><td data-key="interp_promotion">Əhəmiyyətsiz. Vəzifə artımının performansa statistik olaraq heç bir təsiri yoxdur.</td></tr></tbody></table></div><a href="https://www.kaggle.com/datasets/giripujar/hr-analytics" target="_blank" class="action-btn" data-key="dataset_button">Analiz edilən datanı yükləyin</a></div></section>
+
+            <!-- SLIDE 8: RESULTS & MYTHS -->
+            <section id="results" class="slide"><div class="slide-content"><h2 data-key="results_title">Performans Miflərinin Dağıdılması</h2><div class="content-grid"><div class="myth-buster-card"><div class="myth-content"><h3><svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 9.75l4.5 4.5m0-4.5l-4.5 4.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg><span data-key="myth1_title">MİF #1: "Yüksək Maaş = Yüksək Performans"</span></h3><p data-key="myth1_desc">Ənənəvi düşüncə: Daha çox pul daha yaxşı nəticələr gətirir.</p></div><hr style="margin: 1.5rem 0; border-color: var(--border-color);"><div class="reality-content"><h3><svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg><span data-key="reality1_title">REALLIQ: TƏRSİNƏDİR!</span></h3><p data-key="reality1_desc">Data sübut etdi ki, digər amillər sabit qaldıqda, <strong>yüksək maaş alan işçilərin performansı əslində daha AŞAĞI olur!</strong></p></div></div><div class="myth-buster-card"><div class="myth-content"><h3><svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 9.75l4.5 4.5m0-4.5l-4.5 4.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg><span data-key="myth2_title">MİF #2: "Vəzifə Artımı Performansı Artırır"</span></h3><p data-key="myth2_desc">Düşünülür ki, vəzifə artımı işçini gələcək uğurlara həvəsləndirir.</p></div><hr style="margin: 1.5rem 0; border-color: var(--border-color);"><div class="reality-content"><h3><svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg><span data-key="reality2_title">REALLIQ: ƏLAQƏSİ YOXDUR!</span></h3><p data-key="reality2_desc">Keçmişdə alınan vəzifə artımının bugünkü performansla heç bir statistik əlaqəsi tapılmadı. Vəzifə artımı keçmişin mükafatıdır, gələcəyin zəmanəti deyil.</p></div></div></div></div></section>
+            
+            <!-- SLIDE 9: MODEL LIMITS -->
+            <section id="limits" class="slide"><div class="slide-content"><h2 data-key="limits_title">Datanın Aciz Qaldığı Məqam</h2><p data-key="limits_desc">Modelimiz performansın 19%-ni izah etdi. Bəs qalan 81% haradadır? O, rəqəmlərin ölçə bilmədiyi, insanı insan edən amillərdə gizlənib:</p><div class="content-grid three-col-grid" style="margin-top: 2rem;"><div class="card"><h3 data-key="limits_psychology_title">Psixoloji Faktorlar</h3><p data-key="limits_psychology">İşçinin həmin günkü əhval-ruhiyyəsi, motivasiyası, stress səviyyəsi, şəxsi həyatındakı hadisələr – bunların heç biri bizim databazamızda yoxdur, amma performansa birbaşa təsir edir.</p></div><div class="card"><h3 data-key="limits_social_title">Sosial Dinamika</h3><p data-key="limits_social">Rəhbəri ilə münasibətinin keyfiyyəti, komanda yoldaşları ilə olan sinerji, şirkət mədəniyyətini necə hiss etməsi kimi sosial amillər performansı formalaşdırır.</p></div><div class="card"><h3 data-key="limits_skills_title">Fərdi Bacarıqlar</h3><p data-key="limits_skills">İki eyni maaşlı, eyni məmnuniyyətli işçidən birinin daha istedadlı, daha yaradıcı və ya daha intizamlı olması performansı kökündən dəyişir. Data bu fərdi fərqlilikləri hər zaman tuta bilmir.</p></div></div></div></section>
+
+            <!-- SLIDE 10: RECOMMENDATIONS -->
+            <section id="recs" class="slide"><div class="slide-content"><h2 data-key="team_title">Bəs İndi Nə Etməli? (Strateji Tövsiyələr)</h2><div class="content-grid three-col-grid"><div class="card"><div class="card-icon"><svg class="icon" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.321h5.365c.414 0 .79.336.79.75a.563.563 0 01-.321.475l-4.343 2.508a.563.563 0 00-.182.635l1.638 5.311a.563.563 0 01-.844.62l-4.743-3.134a.563.563 0 00-.658 0l-4.743 3.134a.563.563 0 01-.844-.62l1.638-5.311a.563.563 0 00-.182-.635L2.343 9.684a.563.563 0 01-.321-.475.75.75 0 01.79-.75h5.365a.563.563 0 00.475-.321L11.48 3.5z" /></svg></div><h3 data-key="rec1_title">1. Məmnuniyyətə İnvestisiya Edin</h3><p data-key="rec1_desc">Performansa ən güclü müsbət təsir edən amil <strong>işdən məmnuniyyətdir.</strong> Xoşbəxt işçi daha məhsuldar işçidir. Fokusumuz bu olmalıdır.</p></div><div class="card"><div class="card-icon"><svg class="icon" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg></div><h3 data-key="rec2_title">2. Kompensasiya Sistemini Gözdən Keçirin</h3><p data-key="rec2_desc">Əgər yüksək maaş aşağı performansa səbəb olursa, deməli kompensasiya sistemimiz arxayınlaşma yaradır və ya doğru davranışı mükafatlandırmır. Sistem <strong>ədalətli və performansa bağlı</strong> olmalıdır.</p></div><div class="card"><div class="card-icon"><svg class="icon" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" /></svg></div><h3 data-key="rec3_title">3. Təcrübəni Dəyərləndirin və İnkişaf Etdirin</h3><p data-key="rec3_desc">Təcrübəli işçiləri qorumaq və onların biliklərini yeni işçilərə ötürmək üçün mentorluq proqramları yaratmaq kritikdir. İnkişaf imkanları vəzifə artımından daha vacib ola bilər.</p></div></div></div></section>
+            
+            <!-- SLIDE 11: CONTACT -->
+            <section id="contact" class="slide"><div class="slide-content"><h2 data-key="contact_title">Dinlədiyiniz Üçün Təşəkkürlər!</h2><p data-key="contact_subtitle">İndi isə rəqəmlərin pıçıltısını birlikdə müzakirə edək.</p><div class="qr-code-container"><img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=https://www.linkedin.com/in/nizamitahir/&bgcolor=ffffff" alt="LinkedIn QR Code"></div><h3>Nizami Tahirov</h3><p data-key="contact_connect" style="color: var(--secondary-color);">LinkedIn-də əlaqə saxlayaq</p></div></section>
+        </main>
+
+        <footer><button id="next-btn" data-key="next_btn">Növbəti</button></footer>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const translations = {
+                az: {
+                    dept_name: "HR Analitika", nav_hero: "Giriş", nav_agenda: "Gündəlik", nav_me: "Spiker", nav_analytics: "Analitika", nav_metrics: "Metriklər", nav_regression: "Metod", nav_analysis: "Təhlil", nav_results: "Nəticələr", nav_limits: "Limitlər", nav_recs: "Tövsiyələr", nav_contact: "Əlaqə",
+                    hero_title: "Rəqəmlərin Pıçıltısı", hero_subtitle: "HR Analitika ilə Yüksək Performansın DNT-sini Kəşf Etmək: İntuisiyadan Strateji Anlayışa Keçid.",
+                    agenda_title: "Bugün Nələri Müzakirə Edəcəyik?",
+                    agenda_item1_title: "1. Analitikanın Gücü", agenda_item1_desc: "HR Analitikanın nə olduğunu və biznes qərarlarını necə dəyişdirdiyini anlayacağıq.",
+                    agenda_item2_title: "2. Strateji Metriklər", agenda_item2_desc: "İşçi təcrübəsinin nəbzini tutan eNPS və ESI kimi müasir indeksləri öyrənəcəyik.",
+                    agenda_item3_title: "3. Canlı Təhlil", agenda_item3_desc: "Real data üzərində Reqressiya Analizi ilə yüksək performansı yaradan əsl səbəbləri axtaracağıq.",
+                    agenda_item4_title: "4. Data Hekayələri", agenda_item4_desc: "Analizin nəticələrini \"danışdıraraq\" biznes üçün strateji, data-əsaslı tövsiyələr çıxaracağıq.",
+                    explore_btn: "Səyahətə Başla",
+                    me_title: "Spiker Haqqında", me_name: "Nizami Tahirov", me_job_title: "HRIS & Rəqəmsallaşdırma Meneceri",
+                    me_card1_title: "Peşəkar İcmal", me_card1_text: "8+ illik təcrübə ilə HR və data analitikası sahəsində fəaliyyət göstərirəm. Əsas hədəfim Microsoft Power Platform kimi alətlərlə prosesləri avtomatlaşdırmaq və data əsaslı strateji qərarları dəstəkləməkdir.",
+                    me_card2_title: "Təhsil və Sertifikatlar", me_card2_text: "<strong>Təhsil:</strong> ADA Universiteti (HRM üzrə Magistr), BDU (Bakalavr). <br><strong>Sertifikatlar:</strong> 3x Microsoft Certified Trainer, Microsoft Excel Expert, Data Analytics with SQL & Power BI.",
+                    me_card3_title: "Təcrübə", me_card3_text: "Data-əsaslı Performans İdarəetmə sistemlərinin qurulması, KPI-əsaslı Power BI dashboard-larının hazırlanması və HR proseslərinin 90%-nin avtomatlaşdırılması kimi layihələrə rəhbərlik etmişəm.",
+                    me_card4_title: "Portfel və Layihələr", me_card4_text: "McKinsey, AmCham, Willis Towers Watson kimi şirkətlərlə əməkdaşlıq; İşçi dövriyyəsi, məhsuldarlıq və kompensasiya üzrə analitik hesabatların və tətbiqlərin hazırlanması.",
+                    about_title: "HR Analitika: Kompasımız Nədir?",
+                    about_item1_title: "Təsviri", about_item1_text: "<strong>\"Nə baş verdi?\"</strong> Keçən rüb işdən ayrılma faizi nə qədər oldu?",
+                    about_item2_title: "Diaqnostik", about_item2_text: "<strong>\"Niyə baş verdi?\"</strong> Satış şöbəsində dövriyyə niyə digərlərindən yüksəkdir?",
+                    about_item3_title: "Proqnozlaşdırıcı", about_item3_text: "<strong>\"Nə baş verəcək?\"</strong> Hansı yüksək potensiallı işçilərin getmə riski var?",
+                    about_item4_title: "Tövsiyəedici", about_item4_text: "<strong>\"Nə etməliyik?\"</strong> Döriyyəni azaltmaq üçün ən effektiv addım hansıdır?",
+                    value_title: "Strateji Metriklər: Nəbzı Necə Tutmalı?",
+                    value_item1_title: "eNPS (İşçi Loyallıq İndeksi)", value_item1_text: "<strong>Məqsəd:</strong> İşçi loyallığını və şirkəti başqalarına tövsiyə etmə ehtimalını ölçür.",
+                    enps_how: "<strong>Necə tətbiq edilir?</strong> İşçilərə sadə bir sual verilir: \"0-10 şkalası ilə, şirkətimizi dostunuza iş yeri kimi tövsiyə etmə ehtimalınız nə qədərdir?\"",
+                    enps_calc: "<strong>Hesablama:</strong><br>1. Cavabları qruplaşdırın: Təbliğatçılar (9-10), Neytrallar (7-8), Tənqidçilər (0-6).<br>2. Düsturu tətbiq edin: <strong>% Təbliğatçılar - % Tənqidçilər</strong>",
+                    value_item2_title: "ESI (İşçi Məmnuniyyət İndeksi)", value_item2_text: "<strong>Məqsəd:</strong> İşçinin hazırkı işindən ümumi məmnuniyyətini daha dərin ölçür.",
+                    esi_how: "<strong>Necə tətbiq edilir?</strong> İşçilərə 3 əsas sual verilir (1-10 şkalası ilə):<br>1. İşinizdən nə dərəcədə məmnunsunuz?<br>2. İşiniz gözləntilərinizi nə dərəcədə qarşılayır?<br>3. İşiniz \"ideal\" işinizə nə qədər yaxındır?",
+                    esi_calc: "<strong>Hesablama:</strong><br>1. Hər işçinin 3 sual üzrə orta balını tapın. <br>2. Düsturu tətbiq edin: <strong>[ (Orta Bal / 3) - 1 ] / 9 * 100</strong>",
+                    metrics_group_all: "Digər Məşhur Metriklər", metrics_group1: "İşə Qəbul", metrics_list1: "<li>Time to Fill</li><li>Cost per Hire</li><li>Quality of Hire</li>",
+                    metrics_group2: "Saxlama və Məşğulluq", metrics_list2: "<li>Employee Turnover Rate</li><li>Retention Rate</li><li>Engagement Score</li>",
+                    metrics_group3: "Performans və İnkişaf", metrics_list3: "<li>Training Effectiveness</li><li>Performance vs Potential</li><li>Compa-Ratio</li>",
+                    regression_title: "Analitik Metod: Çoxdəyişənli Reqressiya", regression_desc: "Bu, bir nəticəyə (məsələn, Performans) hansı amillərin və nə qədər güclə təsir etdiyini anlamaq üçün istifadə edilən statistik bir metoddur. O, bizə amillər arasındakı gizli əlaqələri riyazi olaraq göstərir.",
+                    rsquare_title: "R-Square (R-Kvadrat) Nədir?", rsquare_desc: "Modelimizin izah gücüdür. Bizim analizimizdə R² <strong>19%</strong>-dir. Bu o deməkdir ki, seçdiyimiz amillər (məmnuniyyət, maaş və s.) performansdakı fərqliliyin 19%-ni izah edir. Qalan 81% isə ölçə bilmədiyimiz digər amillərdən asılıdır.",
+                    pvalue_title: "P-value (P-Dəyəri) Nədir?", pvalue_desc: "Bir amilin təsirinin təsadüfi olub-olmadığını göstərir. Qızıl qayda: Əgər P-dəyəri <strong>0.05-dən kiçikdirsə</strong>, deməli o amilin təsiri real və statistik olaraq əhəmiyyətlidir.",
+                    analysis_title: "Canlı Təhlil: Nəticələr", analysis_subtitle: "Gəlin hər bir amilin performansımıza təsirinə ayrı-ayrılıqda baxaq.",
+                    table_interpretation: "Yozum", interp_satisfaction: "Çox əhəmiyyətli. Məmnuniyyətin hər 10% artımı performansı təxminən 1.1% artırır. Performansa ən güclü müsbət təsir edən amildir.",
+                    interp_project: "Çox əhəmiyyətli. Hər əlavə layihə performansı 3.6% artırır. Bu, optimal yüklənmənin vacibliyini göstərir.", interp_time: "Çox əhəmiyyətli. Şirkətdəki hər əlavə il performansı 0.8% artırır. Təcrübə dəyərdir.",
+                    interp_salary: "Çox əhəmiyyətli. Yüksək maaş almaq, aşağı maaşa nəzərən performansı 1.6% azaldır! Bu, ən təəccüblü nəticədir.", interp_promotion: "Əhəmiyyətsiz. Vəzifə artımının performansa statistik olaraq heç bir təsiri yoxdur.",
+                    dataset_button: "Analiz edilən datanı yükləyin",
+                    results_title: "Performans Miflərinin Dağıdılması", myth1_title: "MİF #1: \"Yüksək Maaş = Yüksək Performans\"", myth1_desc: "Ənənəvi düşüncə: Daha çox pul daha yaxşı nəticələr gətirir.",
+                    reality1_title: "REALLIQ: TƏRSİNƏDİR!", reality1_desc: "Data sübut etdi ki, digər amillər sabit qaldıqda, <strong>yüksək maaş alan işçilərin performansı əslində daha AŞAĞI olur!</strong>",
+                    myth2_title: "MİF #2: \"Vəzifə Artımı Performansı Artırır\"", myth2_desc: "Düşünülür ki, vəzifə artımı işçini gələcək uğurlara həvəsləndirir.",
+                    reality2_title: "REALLIQ: ƏLAQƏSİ YOXDUR!", reality2_desc: "Keçmişdə alınan vəzifə artımının bugünkü performansla heç bir statistik əlaqəsi tapılmadı. Vəzifə artımı keçmişin mükafatıdır, gələcəyin zəmanəti deyil.",
+                    limits_title: "Datanın Aciz Qaldığı Məqam", limits_desc: "Modelimiz performansın 19%-ni izah etdi. Bəs qalan 81% haradadır? O, rəqəmlərin ölçə bilmədiyi, insanı insan edən amillərdə gizlənib:",
+                    limits_psychology_title: "Psixoloji Faktorlar", limits_psychology: "İşçinin həmin günkü əhval-ruhiyyəsi, motivasiyası, stress səviyyəsi, şəxsi həyatındakı hadisələr – bunların heç biri bizim databazamızda yoxdur, amma performansa birbaşa təsir edir.",
+                    limits_social_title: "Sosial Dinamika", limits_social: "Rəhbəri ilə münasibətinin keyfiyyəti, komanda yoldaşları ilə olan sinerji, şirkət mədəniyyətini necə hiss etməsi kimi sosial amillər performansı formalaşdırır.",
+                    limits_skills_title: "Fərdi Bacarıqlar", limits_skills: "İki eyni maaşlı, eyni məmnuniyyətli işçidən birinin daha istedadlı, daha yaradıcı və ya daha intizamlı olması performansı kökündən dəyişir. Data bu fərdi fərqlilikləri hər zaman tuta bilmir.",
+                    team_title: "Bəs İndi Nə Etməli? (Strateji Tövsiyələr)",
+                    rec1_title: "1. Məmnuniyyətə İnvestisiya Edin", rec1_desc: "Performansa ən güclü müsbət təsir edən amil <strong>işdən məmnuniyyətdir.</strong> Xoşbəxt işçi daha məhsuldar işçidir. Fokusumuz bu olmalıdır.",
+                    rec2_title: "2. Kompensasiya Sistemini Gözdən Keçirin", rec2_desc: "Əgər yüksək maaş aşağı performansa səbəb olursa, deməli kompensasiya sistemimiz arxayınlaşma yaradır və ya doğru davranışı mükafatlandırmır. Sistem <strong>ədalətli və performansa bağlı</strong> olmalıdır.",
+                    rec3_title: "3. Təcrübəni Dəyərləndirin və İnkişaf Etdirin", rec3_desc: "Təcrübəli işçiləri qorumaq və onların biliklərini yeni işçilərə ötürmək üçün mentorluq proqramları yaratmaq kritikdir. İnkişaf imkanları vəzifə artımından daha vacib ola bilər.",
+                    contact_title: "Dinlədiyiniz Üçün Təşəkkürlər!", contact_subtitle: "İndi isə rəqəmlərin pıçıltısını birlikdə müzakirə edək.", contact_connect: "LinkedIn-də əlaqə saxlayaq",
+                    next_btn: "Növbəti", restart_btn: "Yenidən Başla"
+                },
+                en: {
+                    dept_name: "HR Analytics", nav_hero: "Intro", nav_agenda: "Agenda", nav_me: "Speaker", nav_analytics: "Analytics", nav_metrics: "Metrics", nav_regression: "Method", nav_analysis: "Analysis", nav_results: "Results", nav_limits: "Limits", nav_recs: "Recommendations", nav_contact: "Contact",
+                    hero_title: "The Whisper of Data", hero_subtitle: "Discovering the DNA of High Performance with HR Analytics: From Intuition to Strategic Insight.",
+                    agenda_title: "What We Will Discuss Today",
+                    agenda_item1_title: "1. The Power of Analytics", agenda_item1_desc: "We will understand what HR Analytics is and how it transforms business decisions.",
+                    agenda_item2_title: "2. Strategic Metrics", agenda_item2_desc: "We will learn about modern indices like eNPS and ESI that capture the pulse of the employee experience.",
+                    agenda_item3_title: "3. Live Analysis", agenda_item3_desc: "We will search for the real drivers of high performance using Regression Analysis on actual data.",
+                    agenda_item4_title: "4. Data Stories", agenda_item4_desc: "We will make the analysis results 'talk' to derive strategic, data-driven recommendations for the business.",
+                    explore_btn: "Start the Journey",
+                    me_title: "About the Speaker", me_name: "Nizami Tahirov", me_job_title: "HRIS & Digitalization Manager",
+                    me_card1_title: "Professional Summary", me_card1_text: "With 8+ years of experience, I am a results-oriented HR and data analytics professional. My primary focus is on automating processes with tools like Microsoft Power Platform and supporting data-driven strategic decisions.",
+                    me_card2_title: "Education & Certifications", me_card2_text: "<strong>Education:</strong> Master in HRM, ADA University; Bachelor, BSU. <br><strong>Certificates:</strong> 3x Microsoft Certified Trainer, Microsoft Excel Expert, Data Analytics with SQL & Power BI.",
+                    me_card3_title: "Experience", me_card3_text: "I have led projects such as building data-driven Performance Management systems, developing KPI-based Power BI dashboards, and automating 90% of HR processes.",
+                    me_card4_title: "Portfolio & Projects", me_card4_text: "Collaborated with firms like McKinsey, AmCham, and Willis Towers Watson; developed analytical reports and applications for turnover, productivity, and compensation.",
+                    about_title: "HR Analytics: What is Our Compass?",
+                    about_item1_title: "Descriptive", about_item1_text: "<strong>\"What happened?\"</strong> What was the turnover rate last quarter?",
+                    about_item2_title: "Diagnostic", about_item2_text: "<strong>\"Why did it happen?\"</strong> Why is turnover in the sales department higher than others?",
+                    about_item3_title: "Predictive", about_item3_text: "<strong>\"What will happen?\"</strong> Which high-potential employees are at risk of leaving?",
+                    about_item4_title: "Prescriptive", about_item4_text: "<strong>\"What should we do?\"</strong> What is the most effective action to reduce turnover?",
+                    value_title: "Strategic Metrics: How to Take the Pulse?",
+                    value_item1_title: "eNPS (Employee Net Promoter Score)", value_item1_text: "<strong>Purpose:</strong> Measures employee loyalty and their likelihood to recommend the company.",
+                    enps_how: "<strong>How to apply?</strong> Employees are asked a single question: \"On a scale of 0-10, how likely are you to recommend our company as a place to work to a friend?\"",
+                    enps_calc: "<strong>Calculation:</strong><br>1. Group responses: Promoters (9-10), Passives (7-8), Detractors (0-6).<br>2. Apply formula: <strong>% Promoters - % Detractors</strong>",
+                    value_item2_title: "ESI (Employee Satisfaction Index)", value_item2_text: "<strong>Purpose:</strong> Measures an employee's overall satisfaction with their job more deeply.",
+                    esi_how: "<strong>How to apply?</strong> Employees are asked 3 key questions (on a 1-10 scale):<br>1. How satisfied are you with your job?<br>2. How well does it meet your expectations?<br>3. How close is it to your 'ideal' job?",
+                    esi_calc: "<strong>Calculation:</strong><br>1. Find the average score for each employee across the 3 questions.<br>2. Apply the formula: <strong>[ (Average Score / 3) - 1 ] / 9 * 100</strong>",
+                    metrics_group_all: "Other Popular Metrics", metrics_group1: "Recruitment", metrics_list1: "<li>Time to Fill</li><li>Cost per Hire</li><li>Quality of Hire</li>",
+                    metrics_group2: "Retention & Engagement", metrics_list2: "<li>Employee Turnover Rate</li><li>Retention Rate</li><li>Engagement Score</li>",
+                    metrics_group3: "Performance & Development", metrics_list3: "<li>Training Effectiveness</li><li>Performance vs Potential</li><li>Compa-Ratio</li>",
+                    regression_title: "Analytical Method: Multiple Regression", regression_desc: "This is a statistical method used to understand which factors, and with what strength, affect an outcome (e.g., Performance). It mathematically reveals the hidden relationships between variables.",
+                    rsquare_title: "What is R-Square?", rsquare_desc: "It's the explanatory power of our model. In our analysis, R² is <strong>19%</strong>. This means our chosen factors explain 19% of the variance in performance. The remaining 81% depends on other, unmeasured factors.",
+                    pvalue_title: "What is P-value?", pvalue_desc: "It shows whether a factor's effect is coincidental. The golden rule: If the P-value is <strong>less than 0.05</strong>, the factor's impact is real and statistically significant.",
+                    analysis_title: "Live Analysis: Results", analysis_subtitle: "Let's look at the impact of each factor on our performance individually.",
+                    table_interpretation: "Interpretation", interp_satisfaction: "Very significant. A 10% increase in satisfaction boosts performance by about 1.1%. It is the strongest positive driver.",
+                    interp_project: "Very significant. Each additional project increases performance by 3.6%. This highlights the importance of optimal workload.", interp_time: "Very significant. Each additional year at the company increases performance by 0.8%. Experience is value.",
+                    interp_salary: "Very significant. Receiving a high salary, compared to a low one, decreases performance by 1.6%! This is the most surprising result.", interp_promotion: "Insignificant. A promotion has no statistical impact on performance.",
+                    dataset_button: "Download Analyzed Dataset",
+                    results_title: "Busting Performance Myths", myth1_title: "MYTH #1: \"High Salary = High Performance\"", myth1_desc: "Conventional wisdom: More money brings better results.",
+                    reality1_title: "REALITY: IT'S THE OPPOSITE!", reality1_desc: "The data proved that, holding other factors constant, employees with a <strong>high salary actually have LOWER performance!</strong>",
+                    myth2_title: "MYTH #2: \"A Promotion Boosts Performance\"", myth2_desc: "It is thought that a promotion motivates an employee for future success.",
+                    reality2_title: "REALITY: NO CORRELATION!", reality2_desc: "No statistical link was found between receiving a promotion in the past and current performance. A promotion is a reward for the past, not a guarantee for the future.",
+                    limits_title: "Where Data Falls Short", limits_desc: "Our model explained 19% of performance. But where is the remaining 81%? It's hidden in the factors that make us human, which numbers cannot always measure:",
+                    limits_psychology_title: "Psychological Factors", limits_psychology: "An employee's mood, motivation, stress level, personal life events - none of this is in our database, but it directly impacts performance.",
+                    limits_social_title: "Social Dynamics", limits_social: "The quality of the relationship with their manager, synergy with teammates, how they feel about the company culture - these social factors shape performance.",
+                    limits_skills_title: "Individual Skills", limits_skills: "Of two employees with the same salary and satisfaction, one might be more talented or disciplined, which fundamentally changes performance. Data cannot always capture these individual differences.",
+                    team_title: "So, What Should We Do Now? (Strategic Recommendations)",
+                    rec1_title: "1. Invest in Satisfaction", rec1_desc: "The strongest positive driver of performance is <strong>job satisfaction.</strong> A happy employee is a more productive employee. Our focus should be here.",
+                    rec2_title: "2. Re-evaluate the Compensation System", rec2_desc: "If high pay leads to lower performance, our compensation system may be creating complacency or not rewarding the right behaviors. The system must be <strong>fair and performance-linked</strong>.",
+                    rec3_title: "3. Value and Develop Experience", rec3_desc: "Creating mentorship programs to retain experienced employees and transfer their knowledge is critical. Development opportunities may be more important than promotions.",
+                    contact_title: "Thank You!", contact_subtitle: "Now, let's discuss the whisper of data together.", contact_connect: "Let's connect on LinkedIn",
+                    next_btn: "Next", restart_btn: "Restart"
+                }
+            };
+
+            const slides = document.querySelectorAll('.slide'); const navLinks = document.querySelectorAll('.nav-link'); const nextBtn = document.getElementById('next-btn');
+            const exploreBtn = document.getElementById('explore-btn');
+            const langToggle = document.getElementById('lang-toggle'); const themeToggle = document.getElementById('theme-toggle');
+            let currentSectionIndex = 0; let currentLang = 'az';
+
+            function showSection(index) {
+                slides.forEach((s, i) => s.classList.toggle('active', i === index));
+                navLinks.forEach(link => {
+                    link.classList.toggle('active', link.getAttribute('href') === `#${slides[index].id}`);
+                });
+                nextBtn.textContent = (index === slides.length - 1) ? translations[currentLang].restart_btn : translations[currentLang].next_btn;
+                
+                if (slides[index].id === 'agenda') {
+                    nextBtn.style.display = 'none';
+                } else {
+                    nextBtn.style.display = 'inline-block';
+                }
+                
+                currentSectionIndex = index;
+            }
+
+            nextBtn.addEventListener('click', () => showSection((currentSectionIndex + 1) % slides.length));
+            if(exploreBtn) exploreBtn.addEventListener('click', () => showSection(2));
+            
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const targetId = link.getAttribute('href');
+                    const targetIndex = Array.from(slides).findIndex(s => `#${s.id}` === targetId);
+                    if(targetIndex !== -1) showSection(targetIndex);
+                });
+            });
+
+            function setLanguage(lang) {
+                currentLang = lang; document.documentElement.lang = lang;
+                const translation = translations[lang];
+                document.querySelectorAll('[data-key]').forEach(el => { const key = el.getAttribute('data-key'); if (translation[key]) el.innerHTML = translation[key]; });
+                showSection(currentSectionIndex);
+                document.querySelector('.lang-az').classList.toggle('active', lang === 'az');
+                document.querySelector('.lang-en').classList.toggle('active', lang === 'en');
+                langToggle.checked = (lang === 'en'); localStorage.setItem('language', lang);
+            }
+
+            langToggle.addEventListener('change', () => setLanguage(langToggle.checked ? 'en' : 'az'));
+
+            function setTheme(theme) {
+                document.body.classList.toggle('dark-mode', theme === 'dark');
+                themeToggle.checked = (theme === 'dark'); localStorage.setItem('theme', theme);
+            }
+
+            themeToggle.addEventListener('change', () => setTheme(themeToggle.checked ? 'dark' : 'light'));
+
+            const canvas = document.getElementById('matrix-canvas'), ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+            const alphabet = '01';
+            const fontSize = 16, columns = canvas.width / fontSize;
+            const rainDrops = Array.from({ length: columns }).fill(1);
+            function draw() {
+                ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--bg-color') + '0D';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--primary-color');
+                ctx.font = fontSize + 'px monospace';
+                for (let i = 0; i < rainDrops.length; i++) {
+                    const text = alphabet.charAt(Math.floor(Math.random() * alphabet.length));
+                    ctx.fillText(text, i * fontSize, rainDrops[i] * fontSize);
+                    if (rainDrops[i] * fontSize > canvas.height && Math.random() > 0.975) rainDrops[i] = 0;
+                    rainDrops[i]++;
+                }
+            }
+            setInterval(draw, 50);
+
+            const savedLang = localStorage.getItem('language') || 'az'; setLanguage(savedLang);
+            const savedTheme = localStorage.getItem('theme') || 'dark'; setTheme(savedTheme);
+            showSection(0);
+        });
+    </script>
+</body>
+</html>
